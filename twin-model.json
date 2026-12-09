@@ -1,0 +1,37 @@
+{
+  "twinId": "dt-airpipe-001",
+  "name": "Engine Air Intake Pipeline",
+  "version": "1.0.0",
+  "description": "Digital twin for an engine air intake pipeline (parametric CAD + live flow/pressure telemetry).",
+  "cad": {
+    "source": "parametric",
+    "format": "procedural+metadata",
+    "units": "mm",
+    "parameters": {
+      "pipeLength":     { "value": 320, "min": 180, "max": 520, "unit": "mm", "label": "Pipe length" },
+      "pipeRadius":     { "value": 28,  "min": 18,  "max": 45,  "unit": "mm", "label": "Pipe inner radius" },
+      "wallThickness":  { "value": 3,   "min": 2,   "max": 8,   "unit": "mm", "label": "Wall thickness" },
+      "bendAngle":      { "value": 45,  "min": 0,   "max": 90,  "unit": "deg", "label": "Bend angle" },
+      "bendRadius":     { "value": 90,  "min": 50,  "max": 160, "unit": "mm", "label": "Bend radius" },
+      "flangeRadius":   { "value": 52,  "min": 38,  "max": 75,  "unit": "mm", "label": "Flange radius" },
+      "flangeThickness":{ "value": 10,  "min": 6,   "max": 18,  "unit": "mm", "label": "Flange thickness" }
+    },
+    "material": {
+      "name": "Aluminum 6061-T6",
+      "densityKgM3": 2700,
+      "yieldMPa": 276,
+      "elasticModulusGPa": 69
+    }
+  },
+  "sensors": {
+    "airFlow":      { "unit": "g/s",   "min": 0,   "max": 300, "nominal": 85,  "warn": 220, "alarm": 260, "decimals": 1, "label": "Air mass flow" },
+    "boostPressure":{ "unit": "kPa",   "min": 0,   "max": 250, "nominal": 100, "warn": 190, "alarm": 220, "decimals": 1, "label": "Boost pressure" },
+    "airTemp":      { "unit": "C",     "min": 10,  "max": 140, "nominal": 38,  "warn": 85,  "alarm": 110, "decimals": 1, "label": "Air temperature" },
+    "pressureDrop": { "unit": "kPa",   "min": 0,   "max": 40,  "nominal": 3.5, "warn": 18,  "alarm": 28,  "decimals": 2, "label": "Pressure drop" },
+    "vibration":    { "unit": "mm/s",  "min": 0,   "max": 20,  "nominal": 1.2, "warn": 7.0, "alarm": 11,  "decimals": 2, "label": "Vibration" }
+  },
+  "operatingLimits": {
+    "maxFlowVelocityMps": 85,
+    "maxPressureKpa": 250
+  }
+}

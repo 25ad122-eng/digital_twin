@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Engine Air Pipeline Digital Twin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M3 12h4l2-6 4 12 2-6h6" />
+            <circle cx="12" cy="12" r="8" stroke-opacity="0.35"/>
+          </svg>
+        </div>
+        <div>
+          <p class="eyebrow">Mechanical digital twin</p>
+          <h1 id="twinName">Engine Air Intake Pipeline</h1>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="pill" id="connectionPill"><span class="dot"></span><span id="connectionText">Twin synced</span></div>
+        <div class="clock" id="clock">--:--:--</div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel viewport-panel">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">CAD object / 3D model</p>
+            <h2>Physical asset view</h2>
+          </div>
+          <div class="panel-actions">
+            <label class="btn btn-primary upload-btn" for="cadFileInput" title="Import a CAD/mesh file">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;">
+                <path d="M12 16V4m0 0 4 4m-4-4-4 4M4 20h16"/>
+              </svg>
+              Import CAD
+            </label>
+            <input type="file" id="cadFileInput" accept=".glb,.gltf,.stl,.obj,.GLB,.GLTF,.STL,.OBJ" hidden />
+            <button class="btn btn-ghost" id="resetViewBtn" title="Reset camera">Reset view</button>
+            <button class="btn btn-ghost" id="toggleWireBtn" title="Toggle wireframe">Wireframe</button>
+          </div>
+        </div>
+        <div class="viewport" id="viewport">
+          <canvas id="viewer"></canvas>
+          <div class="viewport-overlay">
+            <div class="overlay-badge">
+              <span class="badge-label">Twin ID</span>
+              <span class="badge-value" id="twinId">dt-airpipe-001</span>
+            </div>
+            <div class="overlay-badge right">
+              <span class="badge-label">Mode</span>
+              <span class="badge-value" id="simModeLabel">Live simulation</span>
+            </div>
+          </div>
+          <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+            <div class="drop-overlay-card">
+              <p class="drop-title">Drop CAD file to import</p>
+              <p class="drop-sub">GLB, GLTF, STL, OBJ</p>
+            </div>
+          </div>
+          <div class="viewport-legend">
+            <span><i class="swatch swatch-steel"></i>Pipe body</span>
+            <span><i class="swatch swatch-accent"></i>Flanges</span>
+            <span><i class="swatch swatch-heat"></i>Flow/thermal map</span>
+          </div>
+        </div>
+        <div class="viewport-footer">
+          <div class="metric-inline"><span class="k">Model source</span><span class="v v-small" id="modelSourceValue">Parametric (built-in)</span></div>
+          <div class="metric-inline"><span class="k">Flow velocity</span><span class="v" id="velocityValue">-</span></div>
+          <div class="metric-inline"><span class="k">Est. pressure drop</span><span class="v" id="dropValue">-</span></div>
+          <div class="metric-inline"><span class="k">Air mass</span><span class="v" id="massValue">-</span></div>
+        </div>
+      </section>
+
+      <section class="panel telemetry-panel">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">Live telemetry</p>
+            <h2>Sensor state</h2>
+          </div>
+          <div class="sim-control">
+            <label class="toggle">
+              <input type="checkbox" id="simToggle" checked />
+              <span class="toggle-ui"></span>
+              <span class="toggle-label">Simulate</span>
+            </label>
+          </div>
+        </div>
+        <div class="health-banner" id="healthBanner">
+          <div class="health-dot" id="healthDot"></div>
+          <div>
+            <p class="health-title" id="healthTitle">Nominal</p>
+            <p class="health-sub" id="healthSub">All parameters within operating range.</p>
+          </div>
+          <div class="health-score">
+            <span class="health-score-label">Health</span>
+            <span class="health-score-value" id="healthScore">100%</span>
+          </div>
+        </div>
+        <div class="gauges" id="gauges"></div>
+      </section>
+
+      <section class="panel params-panel">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">CAD parameters</p>
+            <h2>Geometry & material</h2>
+          </div>
+          <button class="btn btn-ghost" id="resetParamsBtn">Reset</button>
+        </div>
+        <div class="params-body">
+          <div class="source-card" id="sourceCard">
+            <div class="source-card-top">
+              <div>
+                <p class="source-label">CAD source</p>
+                <p class="source-name" id="sourceName">Built-in parametric model</p>
+              </div>
+              <div class="source-actions">
+                <a class="btn btn-ghost btn-small" id="downloadSampleBtn" href="./sample-engine-air-pipeline.stl" download="sample-engine-air-pipeline.stl" title="Download a sample CAD model (STL)">Download sample STL</a>
+                <button class="btn btn-ghost btn-small" id="useParametricBtn" type="button">Use parametric</button>
+              </div>
+            </div>
+            <p class="source-hint" id="sourceHint">Import a CAD/mesh file (<strong>GLB, GLTF, STL, OBJ</strong>). Native STEP files need conversion to GLB/STL first. You can also drag and drop a file onto the 3D view.</p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="materialSelect">Material</label>
+            <select id="materialSelect" class="select">
+              <option value="Aluminum 6061-T6">Aluminum 6061-T6</option>
+              <option value="Stainless 304">Stainless 304</option>
+              <option value="Mild Steel">Mild Steel</option>
+              <option value="Silicone Reinforced">Silicone Reinforced (hose)</option>
+            </select>
+          </div>
+
+          <div id="paramSliders" class="sliders"></div>
+
+          <div class="material-card" id="materialCard">
+            <div class="mat-row"><span>Density</span><strong id="matDensity">-</strong></div>
+            <div class="mat-row"><span>Max service temp</span><strong id="matYield">-</strong></div>
+            <div class="mat-row"><span>Elastic modulus</span><strong id="matElastic">-</strong></div>
+          </div>
+          <p class="hint" id="paramsHint">Changes update the parametric pipeline geometry and recompute derived flow/pressure values in real time. If a custom CAD file is loaded, editing these parameters switches back to the parametric model.</p>
+        </div>
+      </section>
+
+      <section class="panel log-panel">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">Twin event log</p>
+            <h2>State changes & alerts</h2>
+          </div>
+          <button class="btn btn-ghost" id="clearLogBtn">Clear</button>
+        </div>
+        <div class="log" id="eventLog" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Digital twin demo &middot; engine air pipeline &middot; parametric CAD + imported CAD + live telemetry simulation</span>
+      <span id="lastSync">Last sync: --</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
